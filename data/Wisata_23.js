@@ -1,0 +1,1 @@
+var json_Wisata_23 = {"type":"FeatureCollection","name":"Wisata_23","crs":{"type":"name","properties":{"name":"urn:ogc:def:crs:OGC:1.3:CRS84"}},"features":[{"type":"Feature","properties":{"Nama":"Kebunku Water Park","Alamat":"Jl. Serayu XV No. 123A","Email":null,"No. Hp":null},"geometry":{"type":"Point","coordinates":[109.236252824587567,-7.393486132568674]}}]}
