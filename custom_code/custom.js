@@ -159,6 +159,108 @@
     // Pastikan batas kecamatan selalu di atas fill kelurahan
     kecamatanLayer.bringToFront();
 
+    // =========================================================================
+    // LAYER DETAIL: LINE, POLYGON & POINT FASILITAS
+    // =========================================================================
+    const searchablePointsGroup = L.featureGroup();
+
+    function getFeatureName(props, fallback) {
+        return props.nama || props.Nama || props.NAMA || props.name || props.Name || props.kel_desa || fallback;
+    }
+
+    function createLineLayer(dataVar, color, weight, dashArray) {
+        if (typeof dataVar === 'undefined') return null;
+        return L.geoJSON(dataVar, {
+            style: { color: color, weight: weight, opacity: 0.85, dashArray: dashArray || '' },
+            onEachFeature: function (feature, layer) {
+                const label = getFeatureName(feature.properties, '');
+                if (label) layer.bindPopup(`<b>${label}</b>`);
+            }
+        });
+    }
+
+    function createPolygonLayer(dataVar, fillColor, borderColor, category) {
+        if (typeof dataVar === 'undefined') return null;
+        return L.geoJSON(dataVar, {
+            style: { color: borderColor, weight: 1, fillColor: fillColor, fillOpacity: 0.5 },
+            onEachFeature: function (feature, layer) {
+                const label = getFeatureName(feature.properties, category);
+                layer.bindPopup(`<div class="text-xs"><b>${label}</b><br><span class="text-slate-500">${category}</span></div>`);
+            }
+        });
+    }
+
+    function createPointLayer(dataVar, fillColor, category) {
+        if (typeof dataVar === 'undefined') return null;
+        return L.geoJSON(dataVar, {
+            pointToLayer: function (feature, latlng) {
+                return L.circleMarker(latlng, {
+                    radius: 5.5,
+                    fillColor: fillColor,
+                    color: '#ffffff',
+                    weight: 1.5,
+                    fillOpacity: 0.95
+                });
+            },
+            onEachFeature: function (feature, layer) {
+                const props = feature.properties;
+                const label = getFeatureName(props, category);
+                props._searchName = label;
+                layer.bindPopup(`<div class="text-xs"><b>${label}</b><br><span class="text-slate-500">${category}</span></div>`);
+                searchablePointsGroup.addLayer(layer);
+            }
+        });
+    }
+
+    // 1. Grup Jaringan Jalan & Sungai
+    const jalanGroup = L.layerGroup([
+        createLineLayer(typeof json_JalanKecamatan_3 !== 'undefined' ? json_JalanKecamatan_3 : undefined, '#e11d48', 2.5),
+        createLineLayer(typeof json_JalurSungai_4 !== 'undefined' ? json_JalurSungai_4 : undefined, '#0284c7', 2.5),
+        createLineLayer(typeof json_JlnRW_5 !== 'undefined' ? json_JlnRW_5 : undefined, '#f59e0b', 1.5),
+        createLineLayer(typeof json_JlRt_6 !== 'undefined' ? json_JlRt_6 : undefined, '#94a3b8', 1)
+    ].filter(Boolean)).addTo(map);
+
+    // 2. Grup Fasilitas Pendidikan & Kesehatan
+    const fasilitasGroup = L.layerGroup([
+        createPolygonLayer(typeof json_PolygonPendidikan_7 !== 'undefined' ? json_PolygonPendidikan_7 : undefined, '#3b82f6', '#1d4ed8', 'Pendidikan'),
+        createPolygonLayer(typeof json_PolygonKesehatan_15 !== 'undefined' ? json_PolygonKesehatan_15 : undefined, '#ef4444', '#b91c1c', 'Kesehatan'),
+        createPointLayer(typeof json_PointPendidikan_19 !== 'undefined' ? json_PointPendidikan_19 : undefined, '#2563eb', 'Pendidikan'),
+        createPointLayer(typeof json_Kesehatan_25 !== 'undefined' ? json_Kesehatan_25 : undefined, '#dc2626', 'Kesehatan')
+    ].filter(Boolean)).addTo(map);
+
+    // 3. Grup Tempat Ibadah, Olahraga & Bisnis
+    const umumGroup = L.layerGroup([
+        createPolygonLayer(typeof json_PolygonMasjid_13 !== 'undefined' ? json_PolygonMasjid_13 : undefined, '#10b981', '#047857', 'Masjid / Ibadah'),
+        createPolygonLayer(typeof json_PolygonPemerintah_14 !== 'undefined' ? json_PolygonPemerintah_14 : undefined, '#6366f1', '#4338ca', 'Pemerintahan'),
+        createPolygonLayer(typeof json_SaranaOlahraga_17 !== 'undefined' ? json_SaranaOlahraga_17 : undefined, '#22c55e', '#15803d', 'Sarana Olahraga'),
+        createPolygonLayer(typeof json_PolygonPerusahaanBisnis_12 !== 'undefined' ? json_PolygonPerusahaanBisnis_12 : undefined, '#f59e0b', '#b45309', 'Bisnis'),
+        createPolygonLayer(typeof json_PolygonResto_18 !== 'undefined' ? json_PolygonResto_18 : undefined, '#f97316', '#c2410c', 'Resto / Kuliner'),
+        createPointLayer(typeof json_TempatIbadah_21 !== 'undefined' ? json_TempatIbadah_21 : undefined, '#059669', 'Tempat Ibadah'),
+        createPointLayer(typeof json_BisnisUMKM_20 !== 'undefined' ? json_BisnisUMKM_20 : undefined, '#d97706', 'Bisnis / UMKM'),
+        createPointLayer(typeof json_Swalayan_22 !== 'undefined' ? json_Swalayan_22 : undefined, '#8b5cf6', 'Swalayan'),
+        createPointLayer(typeof json_Wisata_23 !== 'undefined' ? json_Wisata_23 : undefined, '#06b6d4', 'Wisata'),
+        createPointLayer(typeof json_Kuliner_24 !== 'undefined' ? json_Kuliner_24 : undefined, '#ea580c', 'Kuliner'),
+        createPointLayer(typeof json_Penginapan_26 !== 'undefined' ? json_Penginapan_26 : undefined, '#ec4899', 'Penginapan')
+    ].filter(Boolean)).addTo(map);
+
+    // 4. Grup Permukiman, Sawah & Kuburan
+    const permukimanGroup = L.layerGroup([
+        createPolygonLayer(typeof json_PolygonSawah_11 !== 'undefined' ? json_PolygonSawah_11 : undefined, '#84cc16', '#4d7c0f', 'Sawah'),
+        createPolygonLayer(typeof json_PolygonKuburan_8 !== 'undefined' ? json_PolygonKuburan_8 : undefined, '#64748b', '#334155', 'Makam / Kuburan'),
+        createPolygonLayer(typeof json_PolygonPerumahan_10 !== 'undefined' ? json_PolygonPerumahan_10 : undefined, '#fbbf24', '#d97706', 'Perumahan'),
+        createPolygonLayer(typeof json_PolygonRumah_9 !== 'undefined' ? json_PolygonRumah_9 : undefined, '#fdba74', '#ea580c', 'Rumah'),
+        createPolygonLayer(typeof json_PolygonRw_16 !== 'undefined' ? json_PolygonRw_16 : undefined, '#cbd5e1', '#64748b', 'Wilayah RW'),
+        createPointLayer(typeof json_RumahWarga_27 !== 'undefined' ? json_RumahWarga_27 : undefined, '#64748b', 'Rumah Warga')
+    ].filter(Boolean)).addTo(map);
+
+    // Gabungkan kelurahan + semua point untuk pencarian
+    kelurahanLayer.eachLayer(l => {
+        if (l.feature && l.feature.properties) {
+            l.feature.properties._searchName = l.feature.properties.kel_desa || l.feature.properties.ori_name;
+        }
+        searchablePointsGroup.addLayer(l);
+    });
+
     // Fit bounds awal ke seluruh Kecamatan Purwokerto Utara
     if (kelurahanLayer.getBounds().isValid()) {
         map.fitBounds(kelurahanLayer.getBounds(), { padding: [30, 30] });
@@ -241,27 +343,33 @@
         }
     });
 
-    // Fitur Pencarian (leaflet-search) untuk 7 Kelurahan
+    // Fitur Pencarian (leaflet-search) untuk Kelurahan & Semua Titik Fasilitas
     if (typeof L.Control.Search !== 'undefined') {
         const searchControl = new L.Control.Search({
-            layer: kelurahanLayer,
-            propertyName: 'kel_desa',
+            layer: searchablePointsGroup,
+            propertyName: '_searchName',
             marker: false,
             initial: false,
             collapsed: false,
-            textPlaceholder: 'Cari kelurahan (mis. Grendeng)...',
-            textErr: 'Kelurahan tidak ditemukan',
+            textPlaceholder: 'Cari kelurahan, sekolah, kesehatan, dll...',
+            textErr: 'Lokasi tidak ditemukan',
             moveToLocation: function (latlng, title, map) {
-                const targetLayer = kelurahanLayersMap[title];
-                if (targetLayer) {
-                    selectKelurahan(title, targetLayer, true);
+                if (kelurahanLayersMap[title]) {
+                    selectKelurahan(title, kelurahanLayersMap[title], true);
+                } else {
+                    map.flyTo(latlng, 18, { duration: 0.8 });
                 }
             }
         });
 
         searchControl.on('search:locationfound', function (e) {
-            const name = e.layer.feature.properties.kel_desa;
-            selectKelurahan(name, e.layer, true);
+            const props = e.layer.feature.properties;
+            if (props.kel_desa && kelurahanLayersMap[props.kel_desa]) {
+                selectKelurahan(props.kel_desa, e.layer, true);
+            } else {
+                map.flyTo(e.latlng, 18, { duration: 0.8 });
+                if (e.layer.getPopup()) e.layer.openPopup();
+            }
         });
 
         map.addControl(searchControl);
@@ -335,6 +443,26 @@
         } else {
             map.removeLayer(kelurahanLayer);
         }
+    });
+
+    document.getElementById('toggle-jalan').addEventListener('change', function (e) {
+        if (e.target.checked) map.addLayer(jalanGroup);
+        else map.removeLayer(jalanGroup);
+    });
+
+    document.getElementById('toggle-fasilitas').addEventListener('change', function (e) {
+        if (e.target.checked) map.addLayer(fasilitasGroup);
+        else map.removeLayer(fasilitasGroup);
+    });
+
+    document.getElementById('toggle-umum').addEventListener('change', function (e) {
+        if (e.target.checked) map.addLayer(umumGroup);
+        else map.removeLayer(umumGroup);
+    });
+
+    document.getElementById('toggle-permukiman').addEventListener('change', function (e) {
+        if (e.target.checked) map.addLayer(permukimanGroup);
+        else map.removeLayer(permukimanGroup);
     });
 
     // Ganti Basemap
